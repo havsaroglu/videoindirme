@@ -1,0 +1,53 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Depoyu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Sistem bağımlılıklarını kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
+            libffi-dev libssl-dev automake
+
+      - name: Buildozer önbelleğini yükle
+        uses: actions/cache@v4
+        with:
+          path: .buildozer
+          key: buildozer-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-${{ runner.os }}-
+
+      - name: Buildozer ve Cython kur
+        run: |
+          python -m pip install --upgrade pip
+          pip install "cython==0.29.36" buildozer
+
+      - name: Android Debug APK derle
+        run: |
+          buildozer -v android debug
+
+      - name: APK dosyasını artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-indirici-apk
+          path: bin/*.apk
+          if-no-files-found: error
